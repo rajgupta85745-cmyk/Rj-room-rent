@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RJ Room Rent — आरजे रूम रेंट</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-listening { animation: pulse-ring 1.4s infinite; }
+  </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-10">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-indigo-950 text-white shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-indigo-950 font-extrabold text-lg shadow shrink-0">
+          RJ
+        </div>
+        <div class="min-w-0">
+          <h1 id="app-title" class="text-base sm:text-lg font-extrabold truncate">आरजे रूम रेंट</h1>
+          <p id="app-subtitle" class="text-[11px] sm:text-xs text-indigo-200 truncate">रूम किराया, मीटर फोटो, वॉइस AI व WhatsApp</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="flex bg-indigo-900 rounded-xl p-0.5 border border-indigo-700">
+          <button type="button" id="btn-lang-hi" class="px-2.5 py-1 rounded-lg text-xs font-bold transition">हिंदी</button>
+          <button type="button" id="btn-lang-en" class="px-2.5 py-1 rounded-lg text-xs font-bold transition">English</button>
+        </div>
+        <button type="button" id="btn-top-add" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow flex items-center gap-1">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span id="top-add-label" class="hidden sm:inline">नया जोड़ें</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Tabs -->
+    <nav class="hidden md:block bg-indigo-900/80 border-t border-indigo-800">
+      <div class="max-w-6xl mx-auto px-4 flex gap-1" id="desktop-nav"></div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 py-4 space-y-5" id="main-content"></main>
+
+  <!-- Floating Quick Voice Button -->
+  <button type="button" id="fab-voice" title="Voice Assistant" class="fixed bottom-20 md:bottom-6 right-4 z-40 w-14 h-14 rounded-full bg-gradient-to-br from-indigo-600 to-violet-700 hover:from-indigo-700 hover:to-violet-800 text-white shadow-xl flex items-center justify-center border-2 border-white transition">
+    <i data-lucide="mic" class="w-6 h-6"></i>
+  </button>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] px-1 py-1.5" id="mobile-nav"></nav>
+
+  <!-- Modal -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modal-box" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const I18N = {
+      hi: {
+        appTitle: 'आरजे रूम रेंट',
+        appSubtitle: 'रूम किराया, मीटर फोटो, वॉइस AI व WhatsApp',
+        topAdd: 'नया जोड़ें',
+        nav: {
+          tenants: 'कमरे व किरायेदार',
+          meter: 'मीटर फोटो व बिल',
+          whatsapp: 'WhatsApp ग्रुप',
+          ai: 'वॉइस / AI'
+        },
+        kpi: {
+          totalTenants: 'कुल किरायेदार / कमरे',
+          monthlyRent: 'कुल मासिक किराया',
+          totalElec: 'बिजली बिल',
+          totalDue: 'कुल बकाया राशि'
+        },
+        searchPlaceholder: 'नाम, रूम नंबर या मोबाइल नंबर खोजें...',
+        addCustomBtn: '+ कस्टम रूम / किरायेदार जोड़ें',
+        roomNo: 'रूम नं.',
+        rentLabel: 'रूम किराया',
+        elecLabel: 'बिजली बिल',
+        totalLabel: 'कुल देय',
+        prevReading: 'पिछली रीडिंग',
+        currReading: 'नई रीडिंग',
+        units: 'यूनिट',
+        ratePerUnit: '₹/यूनिट',
+        paid: 'जमा हो गया',
+        pending: 'बकाया है',
+        markPaid: 'जमा मार्क करें',
+        markPending: 'बकाया करें',
+        edit: 'बदलें',
+        delete: 'हटाएं',
+        takePhoto: '📷 कैमरा खोलें',
+        uploadPhoto: '🖼️ गैलरी से चुनें',
+        meterTitle: 'बिजली बिल, मीटर फोटो और मेमोरी',
+        memoryBannerTitle: 'पिछली बार की सेव मेमोरी (अगली बार के लिए याद)',
+        memoryLastReading: 'पिछला मीटर नंबर',
+        memoryLastUnits: 'पिछली बार भेजा यूनिट',
+        memoryLastElec: 'पिछला बिजली बिल',
+        memoryLastDate: 'तारीख',
+        billModeLabel: 'बिजली बिल जोड़ने का तरीका चुनें:',
+        modeReading: '1. मीटर रीडिंग / फोटो से',
+        modeUnits: '2. सीधे यूनिट डालें',
+        modeAmount: '3. सीधे अमाउंट (₹) डालें',
+        directUnitsLabel: 'कुल खर्च यूनिट डालें',
+        directAmountLabel: 'सीधे बिजली बिल राशि (₹) डालें',
+        prevPhotoTitle: 'पिछली बार का फोटो (मेमोरी)',
+        newPhotoTitle: 'इस बार का नया फोटो',
+        noPhotoYet: 'अभी फोटो नहीं है',
+        enterNewReading: 'नया फोटो देखकर रीडिंग डालें',
+        calcSaveBtn: 'बिल सेव करें व मेमोरी अपडेट करें',
+        updateMemoryNote: 'सेव करने पर नया मीटर नंबर, यूनिट और फोटो अगली बार के लिए मेमोरी में सेव हो जाएंगे।',
+        waTitle: 'WhatsApp ग्रुप व SMS रिमाइंडर',
+        waGroupNameLabel: 'आपका WhatsApp ग्रुप नाम',
+        waGroupNamePlaceholder: 'जैसे: RJ Room Rent Group',
+        waPreviewTitle: 'ग्रुप में भेजने के लिए तैयार मैसेज',
+        waSendGroupBtn: 'WhatsApp पर भेजें (ग्रुप चुनें)',
+        waCopyBtn: 'मैसेज कॉपी करें',
+        waIndividualTitle: 'अकेले किरायेदार को भेजें (WhatsApp / SMS)',
+        sendWa: 'WhatsApp',
+        sendSms: 'SMS',
+        modalAddTitle: 'कस्टम रूम और किरायेदार जोड़ें',
+        modalEditTitle: 'जानकारी बदलें (कस्टम)',
+        nameLabel: 'किरायेदार का नाम',
+        namePlaceholder: 'जैसे: राहुल कुमार',
+        phoneLabel: 'मोबाइल नंबर (WhatsApp / SMS)',
+        phonePlaceholder: '10 अंकों का नंबर',
+        roomNoPlaceholder: 'जैसे: 101',
+        rentPlaceholder: 'जैसे: 5000',
+        prevReadLabel: 'शुरुआती / पिछली मीटर रीडिंग',
+        rateLabel: 'बिजली दर (₹ प्रति यूनिट)',
+        saveBtn: 'सेव करें',
+        cancelBtn: 'रद्द करें',
+        resetDemo: 'डेमो डेटा रीसेट',
+        aiTitle: 'RJ वॉइस व AI असिस्टेंट',
+        aiSubtitle: 'किरायेदार का डेटा पूछें या कोई भी बाहरी सवाल पूछें',
+        aiVoiceOn: 'आवाज़ चालू',
+        aiVoiceOff: 'आवाज़ बंद',
+        aiMicTap: 'माइक दबाकर बोलें',
+        aiListening: 'सुन रहा हूँ... बोलिए',
+        aiAskPlaceholder: 'जैसे: "अमन का कितना किराया है?" या "ताजमहल कहाँ है?"',
+        aiSendBtn: 'पूछें',
+        aiQuick1: 'सबका डेटा लिस्ट बताओ',
+        aiQuick2: 'अमन का कितना किराया है?',
+        aiQuick3: 'बकाया किसका किसका है?',
+        aiQuick4: 'भारत की राजधानी क्या है?',
+        aiKeyLabel: 'Gemini AI Key (वैकल्पिक — हर सवाल के लिए)',
+        aiKeyPlaceholder: 'AIza... (खाली छोड़ें तो Wikipedia + लोकल डेटा चलेगा)',
+        aiKeySave: 'Key सेव करें',
+        aiWelcome: 'नमस्ते राज! मैं आरजे वॉइस असिस्टेंट हूँ। मुझसे बोलकर या लिखकर किसी भी किरायेदार का किराया, पूरी डेटा लिस्ट या कोई भी बाहरी सवाल पूछें।',
+        aiNoMic: 'इस ब्राउज़र में माइक सपोर्ट नहीं है, कृपया लिखकर पूछें।',
+        aiThinking: 'सोच रहा हूँ...',
+        aiNotFoundExt: 'माफ़ कीजिए, इस सवाल का सटीक जवाब नहीं मिल पाया। बेहतर AI जवाबों के लिए ऊपर Gemini API Key जोड़ सकते हैं।',
+        toastSaved: 'सफलतापूर्वक सेव हो गया!',
+        toastMemoryUpdated: 'बिल बना और अगली बार के लिए मीटर नंबर, यूनिट व फोटो मेमोरी में सेव हो गए!',
+        toastCopied: 'मैसेज कॉपी हो गया! अब WhatsApp ग्रुप में पेस्ट करें।',
+        toastDeleted: 'हटाया गया!',
+        toastErrReading: 'नई रीडिंग पिछली रीडिंग से कम नहीं हो सकती!',
+        toastFillReq: 'कृपया नाम, रूम नंबर और किराया भरें।',
+        groupMsgHeader: (grp, date) => `🏠 *आरजे रूम रेंट (RJ Room Rent)*\n📋 *${grp}* — ${date}\n━━━━━━━━━━━━━━━\n`,
+        groupMsgRow: (idx, t, elec, total, st) => `${idx}. *${t.name}* (रूम ${t.roomNo})\n   • रूम किराया: ₹${t.rent}\n   • बिजली बिल (${t.billMode === 'amount' ? 'कस्टम' : `${getUnits(t)} यूनिट × ₹${t.rate}`}): ₹${elec}\n   • *कुल बिल: ₹${total}* [${st}]\n`,
+        groupMsgFooter: (grand) => `━━━━━━━━━━━━━━━\n💰 *कुल योग:* ₹${grand}\nकृपया समय पर किराया जमा करें। धन्यवाद!`,
+        singleMsg: (t, elec, total) => `नमस्ते ${t.name} जी, RJ Room Rent की तरफ से आपके रूम ${t.roomNo} का बिल:\n• रूम किराया: ₹${t.rent}\n• बिजली बिल (${t.billMode === 'amount' ? 'कस्टम' : `${getUnits(t)} यूनिट × ₹${t.rate}`}): ₹${elec}\n• कुल देय: ₹${total}\nकृपया समय पर जमा करें। धन्यवाद!`
+      },
+      en: {
+        appTitle: 'RJ Room Rent',
+        appSubtitle: 'Room Rent, Meter Photo, Voice AI & WhatsApp',
+        topAdd: 'Add New',
+        nav: {
+          tenants: 'Rooms & Tenants',
+          meter: 'Meter Photo & Bill',
+          whatsapp: 'WhatsApp Group',
+          ai: 'Voice / AI'
+        },
+        kpi: {
+          totalTenants: 'Total Rooms / Tenants',
+          monthlyRent: 'Total Monthly Rent',
+          totalElec: 'Electricity Bill',
+          totalDue: 'Total Pending'
+        },
+        searchPlaceholder: 'Search name, room no. or phone...',
+        addCustomBtn: '+ Add Custom Room / Tenant',
+        roomNo: 'Room',
+        rentLabel: 'Room Rent',
+        elecLabel: 'Electricity',
+        totalLabel: 'Total Due',
+        prevReading: 'Prev. Reading',
+        currReading: 'New Reading',
+        units: 'Units',
+        ratePerUnit: '₹/Unit',
+        paid: 'Paid',
+        pending: 'Pending',
+        markPaid: 'Mark Paid',
+        markPending: 'Mark Pending',
+        edit: 'Edit',
+        delete: 'Delete',
+        takePhoto: '📷 Open Camera',
+        uploadPhoto: '🖼️ From Gallery',
+        meterTitle: 'Electricity Bill, Meter Photo & Memory',
+        memoryBannerTitle: 'Last Saved Memory (Remembered for Next Month)',
+        memoryLastReading: 'Saved Meter No.',
+        memoryLastUnits: 'Last Units Sent',
+        memoryLastElec: 'Last Elec. Bill',
+        memoryLastDate: 'Date',
+        billModeLabel: 'Choose Electricity Calculation Method:',
+        modeReading: '1. By Meter Reading / Photo',
+        modeUnits: '2. Enter Units Directly',
+        modeAmount: '3. Direct Custom Amount (₹)',
+        directUnitsLabel: 'Enter Total Units Used',
+        directAmountLabel: 'Enter Direct Electricity Amount (₹)',
+        prevPhotoTitle: 'Previous Meter Photo (Memory)',
+        newPhotoTitle: 'New Meter Photo',
+        noPhotoYet: 'No photo saved yet',
+        enterNewReading: 'Enter New Reading from Photo',
+        calcSaveBtn: 'Save Bill & Update Memory',
+        updateMemoryNote: 'Saving remembers this new meter reading, units sent, and photo for next month.',
+        waTitle: 'WhatsApp Group & SMS Reminders',
+        waGroupNameLabel: 'Your WhatsApp Group Name',
+        waGroupNamePlaceholder: 'e.g., RJ Room Rent Group',
+        waPreviewTitle: 'Ready Message for WhatsApp Group',
+        waSendGroupBtn: 'Send on WhatsApp (Select Group)',
+        waCopyBtn: 'Copy Message',
+        waIndividualTitle: 'Send to Individual Tenant (WhatsApp / SMS)',
+        sendWa: 'WhatsApp',
+        sendSms: 'SMS',
+        modalAddTitle: 'Add Custom Room & Tenant',
+        modalEditTitle: 'Edit Details (Custom)',
+        nameLabel: 'Tenant Name',
+        namePlaceholder: 'e.g., Rahul Kumar',
+        phoneLabel: 'Mobile Number (WhatsApp / SMS)',
+        phonePlaceholder: '10-digit mobile number',
+        roomNoPlaceholder: 'e.g., 101',
+        rentPlaceholder: 'e.g., 5000',
+        prevReadLabel: 'Initial / Previous Meter Reading',
+        rateLabel: 'Electricity Rate (₹ per unit)',
+        saveBtn: 'Save',
+        cancelBtn: 'Cancel',
+        resetDemo: 'Reset Demo',
+        aiTitle: 'RJ Voice & AI Assistant',
+        aiSubtitle: 'Ask about tenant rent/lists or any general knowledge question',
+        aiVoiceOn: 'Voice On',
+        aiVoiceOff: 'Voice Off',
+        aiMicTap: 'Tap Mic & Speak',
+        aiListening: 'Listening... Speak now',
+        aiAskPlaceholder: 'e.g., "What is Aman rent?" or "Who is the PM of India?"',
+        aiSendBtn: 'Ask',
+        aiQuick1: 'Show all tenant data list',
+        aiQuick2: 'How much is Aman rent?',
+        aiQuick3: 'Who has pending rent?',
+        aiQuick4: 'Where is Taj Mahal?',
+        aiKeyLabel: 'Gemini AI Key (Optional — for full AI answers)',
+        aiKeyPlaceholder: 'AIza... (Leave blank to use Wikipedia + Local Data)',
+        aiKeySave: 'Save Key',
+        aiWelcome: 'Hello Raj! I am RJ Voice Assistant. Ask me by voice or text about any tenant rent, full data list, or any general question.',
+        aiNoMic: 'Voice mic is not supported in this browser, please type your question.',
+        aiThinking: 'Thinking...',
+        aiNotFoundExt: 'Sorry, could not find an exact answer. You can add a free Gemini API Key above for full conversational AI.',
+        toastSaved: 'Saved successfully!',
+        toastMemoryUpdated: 'Bill saved & meter reading, units, and photo remembered for next time!',
+        toastCopied: 'Message copied! Paste it in your WhatsApp group.',
+        toastDeleted: 'Deleted!',
+        toastErrReading: 'New reading cannot be less than previous reading!',
+        toastFillReq: 'Please enter name, room number, and rent.',
+        groupMsgHeader: (grp, date) => `🏠 *RJ Room Rent*\n📋 *${grp}* — ${date}\n━━━━━━━━━━━━━━━\n`,
+        groupMsgRow: (idx, t, elec, total, st) => `${idx}. *${t.name}* (Room ${t.roomNo})\n   • Room Rent: ₹${t.rent}\n   • Electricity (${t.billMode === 'amount' ? 'Custom' : `${getUnits(t)} units × ₹${t.rate}`}): ₹${elec}\n   • *Total Bill: ₹${total}* [${st}]\n`,
+        groupMsgFooter: (grand) => `━━━━━━━━━━━━━━━\n💰 *Grand Total:* ₹${grand}\nPlease pay on time. Thank you!`,
+        singleMsg: (t, elec, total) => `Hello ${t.name}, bill from RJ Room Rent for Room ${t.roomNo}:\n• Room Rent: ₹${t.rent}\n• Electricity (${t.billMode === 'amount' ? 'Custom' : `${getUnits(t)} units × ₹${t.rate}`}): ₹${elec}\n• Total Payable: ₹${total}\nPlease pay on time. Thank you!`
+      }
+    };
+
+    const STORAGE_KEY = 'rj_room_rent_v3';
+
+    function makeMeterSvg(readingText, bgHex) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" rx="14" fill="${bgHex}"/><rect x="36" y="28" width="248" height="124" rx="10" fill="#0f172a" stroke="#475569" stroke-width="3"/><rect x="64" y="54" width="192" height="52" rx="6" fill="#ecfccb"/><text x="160" y="89" font-family="monospace" font-size="28" font-weight="bold" fill="#1e293b" text-anchor="middle">${readingText} kWh</text><text x="160" y="132" font-family="sans-serif" font-size="13" fill="#94a3b8" text-anchor="middle">DIGITAL ELECTRIC METER</text></svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function getDefaultState() {
+      return {
+        lang: 'hi',
+        activeTab: 'tenants',
+        groupName: 'RJ Room Rent Group',
+        selectedTenantId: 't1',
+        voiceOut: true,
+        geminiKey: '',
+        tenants: [
+          { id: 't1', name: 'अमन वर्मा (Aman)', phone: '9876543210', roomNo: '101', rent: 5500, rate: 8, billMode: 'reading', prevReading: 1200, currReading: 1255, directUnits: 55, customElecAmount: 440, lastUnitsSent: 50, lastElecAmount: 400, lastBillDate: '2026-11-05', status: 'pending', prevPhoto: makeMeterSvg('01200', '#e2e8f0'), newPhoto: '' },
+          { id: 't2', name: 'प्रिया शर्मा (Priya)', phone: '9811223344', roomNo: '102', rent: 7500, rate: 8, billMode: 'reading', prevReading: 2410, currReading: 2490, directUnits: 80, customElecAmount: 640, lastUnitsSent: 75, lastElecAmount: 600, lastBillDate: '2026-11-04', status: 'paid', prevPhoto: makeMeterSvg('02410', '#dbeafe'), newPhoto: '' },
+          { id: 't3', name: 'रोहित सिंह (Rohit)', phone: '9935011223', roomNo: '201', rent: 4500, rate: 8, billMode: 'reading', prevReading: 890, currReading: 950, directUnits: 60, customElecAmount: 480, lastUnitsSent: 55, lastElecAmount: 440, lastBillDate: '2026-11-05', status: 'pending', prevPhoto: makeMeterSvg('00890', '#fef3c7'), newPhoto: '' },
+          { id: 't4', name: 'नेहा गुप्ता (Neha)', phone: '9794556677', roomNo: '202', rent: 6000, rate: 8, billMode: 'reading', prevReading: 1620, currReading: 1675, directUnits: 55, customElecAmount: 440, lastUnitsSent: 52, lastElecAmount: 416, lastBillDate: '2026-11-05', status: 'pending', prevPhoto: makeMeterSvg('01620', '#dcfce7'), newPhoto: '' }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let searchQuery = '';
+    let chatHistory = [];
+    let isListening = false;
+    let recognition = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.tenants)) return parsed;
+        }
+      } catch (e) {}
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function t() { return I18N[state.lang] || I18N.hi; }
+    function formatINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+    function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+    function getUnits(tn) {
+      if (tn.billMode === 'units') return Math.max(0, Number(tn.directUnits) || 0);
+      if (tn.billMode === 'amount') return 0;
+      return Math.max(0, (Number(tn.currReading) || 0) - (Number(tn.prevReading) || 0));
+    }
+
+    function calcElec(tn) {
+      if (tn.billMode === 'amount') return Math.max(0, Number(tn.customElecAmount) || 0);
+      return getUnits(tn) * (Number(tn.rate) || 8);
+    }
+
+    function calcTotal(tn) { return (Number(tn.rent) || 0) + calcElec(tn); }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `${type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold pointer-events-auto`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(t().toastCopied)).catch(() => fallbackCopy(text));
+      } else { fallbackCopy(text); }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(t().toastCopied); } catch (e) {}
+      ta.remove();
+    }
+
+    function speakText(text) {
+      if (!state.voiceOut || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const clean = String(text || '').replace(/[*_#`•]/g, ' ');
+        const utt = new SpeechSynthesisUtterance(clean);
+        utt.lang = /[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-IN';
+        window.speechSynthesis.speak(utt);
+      } catch (e) {}
+    }
+
+    function handleImageFile(file, callback) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 480;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          callback(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ==================== SHELL & NAVIGATION ====================
+    function renderShell() {
+      const dict = t();
+      document.documentElement.lang = state.lang;
+      document.getElementById('app-title').textContent = dict.appTitle;
+      document.getElementById('app-subtitle').textContent = dict.appSubtitle;
+      document.getElementById('top-add-label').textContent = dict.topAdd;
+
+      const btnHi = document.getElementById('btn-lang-hi');
+      const btnEn = document.getElementById('btn-lang-en');
+      btnHi.className = `px-2.5 py-1 rounded-lg text-xs font-bold transition ${state.lang === 'hi' ? 'bg-amber-400 text-indigo-950' : 'text-indigo-200 hover:text-white'}`;
+      btnEn.className = `px-2.5 py-1 rounded-lg text-xs font-bold transition ${state.lang === 'en' ? 'bg-amber-400 text-indigo-950' : 'text-indigo-200 hover:text-white'}`;
+
+      const tabs = [
+        { id: 'tenants', icon: 'users', label: dict.nav.tenants },
+        { id: 'meter', icon: 'camera', label: dict.nav.meter },
+        { id: 'whatsapp', icon: 'message-circle', label: dict.nav.whatsapp },
+        { id: 'ai', icon: 'mic', label: dict.nav.ai }
+      ];
+
+      document.getElementById('desktop-nav').innerHTML = tabs.map(tb => {
+        const active = state.activeTab === tb.id;
+        return `<button type="button" data-tab="${tb.id}" class="nav-btn px-4 py-2.5 text-sm font-semibold flex items-center gap-2 border-b-2 transition ${active ? 'border-amber-400 text-amber-300 bg-indigo-950/50' : 'border-transparent text-indigo-200 hover:text-white'}">
+          <i data-lucide="${tb.icon}" class="w-4 h-4"></i><span>${tb.label}</span>
+        </button>`;
+      }).join('');
+
+      document.getElementById('mobile-nav').innerHTML = `<div class="grid grid-cols-4 gap-1">${tabs.map(tb => {
+        const active = state.activeTab === tb.id;
+        return `<button type="button" data-tab="${tb.id}" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition ${active ? 'text-indigo-700 bg-indigo-50 font-bold' : 'text-slate-500'}">
+          <i data-lucide="${tb.icon}" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[11px] leading-tight truncate max-w-full px-0.5">${tb.label}</span>
+        </button>`;
+      }).join('')}</div>`;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          saveState();
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    // ==================== KPI BAR ====================
+    function renderKPIs() {
+      const dict = t();
+      const totalRent = state.tenants.reduce((s, x) => s + (Number(x.rent) || 0), 0);
+      const totalElec = state.tenants.reduce((s, x) => s + calcElec(x), 0);
+      const totalPending = state.tenants.filter(x => x.status === 'pending').reduce((s, x) => s + calcTotal(x), 0);
+
+      return `
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70">
+            <div class="text-xs text-slate-500 font-medium">${dict.kpi.totalTenants}</div>
+            <div class="text-2xl font-extrabold text-indigo-900 mt-0.5">${state.tenants.length}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70">
+            <div class="text-xs text-slate-500 font-medium">${dict.kpi.monthlyRent}</div>
+            <div class="text-2xl font-extrabold text-emerald-600 mt-0.5">${formatINR(totalRent)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70">
+            <div class="text-xs text-slate-500 font-medium">${dict.kpi.totalElec}</div>
+            <div class="text-2xl font-extrabold text-amber-600 mt-0.5">${formatINR(totalElec)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70">
+            <div class="text-xs text-slate-500 font-medium">${dict.kpi.totalDue}</div>
+            <div class="text-2xl font-extrabold text-rose-600 mt-0.5">${formatINR(totalPending)}</div>
+          </div>
+        </section>
+      `;
+    }
+
+    // ==================== TAB 1: ROOMS & TENANTS ====================
+    function renderTenantsTab() {
+      const dict = t();
+      const q = searchQuery.toLowerCase().trim();
+      const list = state.tenants.filter(x => !q || x.name.toLowerCase().includes(q) || x.roomNo.toLowerCase().includes(q) || x.phone.includes(q));
+
+      return `
+        ${renderKPIs()}
+
+        <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70 flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="search-input" type="text" value="${escapeHtml(searchQuery)}" placeholder="${dict.searchPlaceholder}" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="button" id="btn-add-custom" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shrink-0">
+            ${dict.addCustomBtn}
+          </button>
+        </section>
+
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          ${list.map(tn => {
+            const units = getUnits(tn);
+            const elec = calcElec(tn);
+            const total = calcTotal(tn);
+            const isPaid = tn.status === 'paid';
+            const singleWaUrl = `https://wa.me/91${tn.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(dict.singleMsg(tn, elec, total))}`;
+            const smsUrl = `sms:${tn.phone}?body=${encodeURIComponent(dict.singleMsg(tn, elec, total))}`;
+
+            return `
+              <article class="bg-white rounded-2xl p-4 shadow-sm border ${isPaid ? 'border-emerald-200' : 'border-amber-200'} space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-2.5 py-0.5 rounded-lg bg-indigo-950 text-white text-xs font-bold">${dict.roomNo} ${escapeHtml(tn.roomNo)}</span>
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                        ${isPaid ? dict.paid : dict.pending}
+                      </span>
+                    </div>
+                    <h3 class="text-base font-extrabold text-slate-900 mt-1.5">${escapeHtml(tn.name)}</h3>
+                    <p class="text-xs text-slate-500">${escapeHtml(tn.phone)}</p>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-xs text-slate-500">${dict.totalLabel}</div>
+                    <div class="text-xl font-extrabold text-indigo-900">${formatINR(total)}</div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-2.5 text-xs">
+                  <div>
+                    <span class="text-slate-500 block">${dict.rentLabel}</span>
+                    <strong class="text-slate-900 text-sm">${formatINR(tn.rent)}</strong>
+                  </div>
+                  <div>
+                    <span class="text-slate-500 block">${dict.elecLabel} (${tn.billMode === 'amount' ? 'Custom' : `${units}u`})</span>
+                    <strong class="text-amber-700 text-sm">${formatINR(elec)}</strong>
+                  </div>
+                  <div>
+                    <span class="text-slate-500 block">${dict.memoryLastReading}</span>
+                    <strong class="text-slate-800">${tn.prevReading} → ${tn.currReading}</strong>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                  <button type="button" data-go-meter="${tn.id}" class="btn-go-meter px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center gap-1">
+                    <i data-lucide="camera" class="w-3.5 h-3.5"></i><span>${dict.nav.meter}</span>
+                  </button>
+                  <button type="button" data-toggle-status="${tn.id}" class="btn-toggle-status px-3 py-1.5 rounded-lg ${isPaid ? 'bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white'} text-xs font-bold">
+                    ${isPaid ? dict.markPending : dict.markPaid}
+                  </button>
+                  <a href="${singleWaUrl}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">${dict.sendWa}</a>
+                  <a href="${smsUrl}" class="px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold">${dict.sendSms}</a>
+                  <button type="button" data-edit-tn="${tn.id}" class="btn-edit-tn px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold ml-auto">${dict.edit}</button>
+                  <button type="button" data-del-tn="${tn.id}" class="btn-del-tn p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </section>
+      `;
+    }
+
+    // ==================== TAB 2: 3-MODE METER PHOTO & MEMORY ====================
+    function renderMeterTab() {
+      const dict = t();
+      const tn = state.tenants.find(x => x.id === state.selectedTenantId) || state.tenants[0];
+      if (!tn) return `<div class="bg-white rounded-2xl p-8 text-center text-slate-500">${dict.addCustomBtn}</div>`;
+
+      const mode = tn.billMode || 'reading';
+      const units = getUnits(tn);
+      const elec = calcElec(tn);
+      const total = calcTotal(tn);
+
+      return `
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="zap" class="w-5 h-5 text-amber-500"></i>
+              <span>${dict.meterTitle}</span>
+            </h2>
+            <select id="meter-tenant-select" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-slate-50">
+              ${state.tenants.map(x => `<option value="${x.id}" ${x.id === tn.id ? 'selected' : ''}>${dict.roomNo} ${escapeHtml(x.roomNo)} — ${escapeHtml(x.name)}</option>`).join('')}
+            </select>
+          </div>
+
+          <!-- Saved Memory Banner -->
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 space-y-2">
+            <div class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
+              <i data-lucide="history" class="w-4 h-4"></i>
+              <span>${dict.memoryBannerTitle}</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div class="bg-white rounded-xl p-2 border border-indigo-100">
+                <span class="text-slate-500 block">${dict.memoryLastReading}</span>
+                <strong class="text-indigo-900 text-sm">${tn.prevReading}</strong>
+              </div>
+              <div class="bg-white rounded-xl p-2 border border-indigo-100">
+                <span class="text-slate-500 block">${dict.memoryLastUnits}</span>
+                <strong class="text-indigo-900 text-sm">${tn.lastUnitsSent ?? 0} ${dict.units}</strong>
+              </div>
+              <div class="bg-white rounded-xl p-2 border border-indigo-100">
+                <span class="text-slate-500 block">${dict.memoryLastElec}</span>
+                <strong class="text-amber-700 text-sm">${formatINR(tn.lastElecAmount ?? 0)}</strong>
+              </div>
+              <div class="bg-white rounded-xl p-2 border border-indigo-100">
+                <span class="text-slate-500 block">${dict.memoryLastDate}</span>
+                <strong class="text-slate-800 text-sm">${tn.lastBillDate || '-'}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3-Way Billing Mode Selector -->
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-slate-600">${dict.billModeLabel}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="button" data-bill-mode="reading" class="btn-bill-mode py-2.5 px-3 rounded-xl text-xs font-bold border transition ${mode === 'reading' ? 'bg-indigo-600 text-white border-indigo-600 shadow' : 'bg-slate-50 text-slate-700 border-slate-200'}">${dict.modeReading}</button>
+              <button type="button" data-bill-mode="units" class="btn-bill-mode py-2.5 px-3 rounded-xl text-xs font-bold border transition ${mode === 'units' ? 'bg-indigo-600 text-white border-indigo-600 shadow' : 'bg-slate-50 text-slate-700 border-slate-200'}">${dict.modeUnits}</button>
+              <button type="button" data-bill-mode="amount" class="btn-bill-mode py-2.5 px-3 rounded-xl text-xs font-bold border transition ${mode === 'amount' ? 'bg-indigo-600 text-white border-indigo-600 shadow' : 'bg-slate-50 text-slate-700 border-slate-200'}">${dict.modeAmount}</button>
+            </div>
+          </div>
+
+          ${mode === 'reading' ? `
+            <!-- Photo Comparison (Camera + Gallery) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="border border-slate-200 rounded-2xl p-3 bg-slate-50 space-y-2">
+                <div class="flex items-center justify-between text-xs font-bold text-slate-600">
+                  <span>${dict.prevPhotoTitle}</span>
+                  <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">${dict.prevReading}: ${tn.prevReading}</span>
+                </div>
+                <div class="h-40 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden">
+                  ${tn.prevPhoto ? `<img src="${tn.prevPhoto}" alt="Previous Meter" class="w-full h-full object-contain" />` : `<span class="text-xs text-slate-400">${dict.noPhotoYet}</span>`}
+                </div>
+              </div>
+
+              <div class="border-2 border-dashed border-indigo-300 rounded-2xl p-3 bg-indigo-50/40 space-y-2">
+                <div class="flex items-center justify-between text-xs font-bold text-indigo-800">
+                  <span>${dict.newPhotoTitle}</span>
+                  <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">${dict.currReading}: ${tn.currReading}</span>
+                </div>
+                <div class="h-40 rounded-xl bg-white border border-indigo-100 flex items-center justify-center overflow-hidden">
+                  ${tn.newPhoto
+                    ? `<img src="${tn.newPhoto}" alt="New Meter" class="w-full h-full object-contain" />`
+                    : `<div class="text-center p-4 text-slate-400 text-xs"><i data-lucide="image-plus" class="w-8 h-8 mx-auto mb-1 text-indigo-400"></i><span>${dict.noPhotoYet}</span></div>`
+                  }
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <label class="cursor-pointer py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold text-center shadow-sm transition">
+                    ${dict.takePhoto}
+                    <input id="input-camera" type="file" accept="image/*" capture="environment" class="hidden" />
+                  </label>
+                  <label class="cursor-pointer py-2 px-3 rounded-xl bg-white hover:bg-slate-50 text-indigo-700 border border-indigo-200 text-xs font-bold text-center shadow-sm transition">
+                    ${dict.uploadPhoto}
+                    <input id="input-gallery" type="file" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Calculation Form -->
+          <form id="meter-calc-form" class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+            ${mode === 'reading' ? `
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">${dict.prevReading}</label>
+                  <input id="m-prev" type="number" value="${tn.prevReading}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-indigo-700 mb-1">${dict.enterNewReading}</label>
+                  <input id="m-curr" type="number" value="${tn.currReading}" class="w-full px-3 py-2.5 rounded-xl border-2 border-indigo-400 bg-white text-sm font-extrabold" required />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">${dict.ratePerUnit}</label>
+                  <input id="m-rate" type="number" value="${tn.rate}" min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold" />
+                </div>
+              </div>
+            ` : (mode === 'units' ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-indigo-700 mb-1">${dict.directUnitsLabel}</label>
+                  <input id="m-direct-units" type="number" min="0" value="${tn.directUnits || 0}" class="w-full px-3 py-2.5 rounded-xl border-2 border-indigo-400 bg-white text-sm font-extrabold" required />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">${dict.ratePerUnit}</label>
+                  <input id="m-rate" type="number" value="${tn.rate}" min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold" />
+                </div>
+              </div>
+            ` : `
+              <div>
+                <label class="block text-xs font-bold text-indigo-700 mb-1">${dict.directAmountLabel}</label>
+                <input id="m-custom-amount" type="number" min="0" value="${tn.customElecAmount || 0}" class="w-full px-3 py-2.5 rounded-xl border-2 border-indigo-400 bg-white text-sm font-extrabold" required />
+              </div>
+            `)}
+
+            <div class="grid grid-cols-3 gap-2 bg-white rounded-xl p-3 border border-slate-200 text-center">
+              <div>
+                <span class="text-[11px] text-slate-500 block">${dict.units}</span>
+                <strong id="m-out-units" class="text-base font-extrabold text-slate-900">${mode === 'amount' ? '-' : units}</strong>
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-500 block">${dict.elecLabel}</span>
+                <strong id="m-out-elec" class="text-base font-extrabold text-amber-600">${formatINR(elec)}</strong>
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-500 block">${dict.rentLabel} + ${dict.elecLabel}</span>
+                <strong id="m-out-total" class="text-base font-extrabold text-emerald-600">${formatINR(total)}</strong>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-slate-500">${dict.updateMemoryNote}</p>
+            <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow transition">
+              ${dict.calcSaveBtn}
+            </button>
+          </form>
+        </section>
+      `;
+    }
+
+    // ==================== TAB 3: WHATSAPP GROUP & SMS ====================
+    function buildGroupMessage() {
+      const dict = t();
+      const dateStr = new Date().toLocaleDateString(state.lang === 'hi' ? 'hi-IN' : 'en-IN');
+      let msg = dict.groupMsgHeader(state.groupName || 'RJ Room Rent Group', dateStr);
+      let grand = 0;
+      state.tenants.forEach((tn, idx) => {
+        const elec = calcElec(tn);
+        const total = calcTotal(tn);
+        grand += total;
+        const st = tn.status === 'paid' ? dict.paid : dict.pending;
+        msg += dict.groupMsgRow(idx + 1, tn, elec, total, st);
+      });
+      msg += dict.groupMsgFooter(grand);
+      return msg;
+    }
+
+    function renderWhatsAppTab() {
+      const dict = t();
+      const groupMsg = buildGroupMessage();
+      const waGroupShareUrl = `https://wa.me/?text=${encodeURIComponent(groupMsg)}`;
+
+      return `
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="message-circle" class="w-5 h-5 text-emerald-600"></i>
+              <span>${dict.waTitle}</span>
+            </h2>
+            <button type="button" id="btn-reset-demo" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">${dict.resetDemo}</button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">${dict.waGroupNameLabel}</label>
+            <input id="wa-group-name" type="text" value="${escapeHtml(state.groupName)}" placeholder="${dict.waGroupNamePlaceholder}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">${dict.waPreviewTitle}</label>
+            <textarea id="wa-group-preview" rows="9" readonly class="w-full p-3 rounded-xl bg-emerald-50/50 border border-emerald-200 text-xs sm:text-sm font-mono text-slate-800">${escapeHtml(groupMsg)}</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <a href="${waGroupShareUrl}" target="_blank" rel="noopener" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm text-center shadow transition flex items-center justify-center gap-2">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>${dict.waSendGroupBtn}</span>
+            </a>
+            <button type="button" id="btn-copy-group-msg" class="py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              <span>${dict.waCopyBtn}</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-800">${dict.waIndividualTitle}</h3>
+          <div class="space-y-2.5">
+            ${state.tenants.map(tn => {
+              const elec = calcElec(tn);
+              const total = calcTotal(tn);
+              const msg = dict.singleMsg(tn, elec, total);
+              const waUrl = `https://wa.me/91${tn.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(msg)}`;
+              const smsUrl = `sms:${tn.phone}?body=${encodeURIComponent(msg)}`;
+              return `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-sm text-slate-900">${escapeHtml(tn.name)} <span class="text-xs text-indigo-700">(${dict.roomNo} ${escapeHtml(tn.roomNo)})</span></div>
+                    <div class="text-xs text-slate-600">${tn.phone} • <strong>${formatINR(total)}</strong> (${dict.rentLabel} ${formatINR(tn.rent)} + ${dict.elecLabel} ${formatINR(elec)})</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <a href="${waUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">${dict.sendWa}</a>
+                    <a href="${smsUrl}" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">${dict.sendSms}</a>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    // ==================== TAB 4: VOICE & AI ASSISTANT ====================
+    function renderAITab() {
+      const dict = t();
+      if (chatHistory.length === 0) chatHistory.push({ role: 'bot', text: dict.aiWelcome });
+
+      return `
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-5 h-5 text-indigo-600"></i>
+                <span>${dict.aiTitle}</span>
+              </h2>
+              <p class="text-xs text-slate-500">${dict.aiSubtitle}</p>
+            </div>
+            <button type="button" id="btn-toggle-voice-out" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ${state.voiceOut ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}">
+              <i data-lucide="${state.voiceOut ? 'volume-2' : 'volume-x'}" class="w-4 h-4"></i>
+              <span>${state.voiceOut ? dict.aiVoiceOn : dict.aiVoiceOff}</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            ${[dict.aiQuick1, dict.aiQuick2, dict.aiQuick3, dict.aiQuick4].map(q => `
+              <button type="button" data-ai-quick="${escapeHtml(q)}" class="ai-quick-chip px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">${escapeHtml(q)}</button>
+            `).join('')}
+          </div>
+
+          <div id="ai-chat-feed" class="bg-slate-50 rounded-2xl p-3 sm:p-4 border border-slate-200 h-72 overflow-y-auto space-y-3">
+            ${chatHistory.map(m => `
+              <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm whitespace-pre-line ${m.role === 'user' ? 'bg-indigo-600 text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm shadow-sm'}">${escapeHtml(m.text)}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <form id="ai-ask-form" class="flex items-center gap-2">
+            <button type="button" id="btn-ai-mic" class="p-3 rounded-xl ${isListening ? 'bg-rose-600 text-white mic-listening' : 'bg-indigo-100 hover:bg-indigo-200 text-indigo-700'} shrink-0 transition" title="${dict.aiMicTap}">
+              <i data-lucide="mic" class="w-5 h-5"></i>
+            </button>
+            <input id="ai-input" type="text" placeholder="${isListening ? dict.aiListening : dict.aiAskPlaceholder}" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shrink-0">${dict.aiSendBtn}</button>
+          </form>
+
+          <details class="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs">
+            <summary class="font-bold text-slate-700 cursor-pointer">${dict.aiKeyLabel}</summary>
+            <div class="flex flex-col sm:flex-row gap-2 mt-2.5">
+              <input id="ai-key-input" type="password" value="${escapeHtml(state.geminiKey)}" placeholder="${dict.aiKeyPlaceholder}" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs" />
+              <button type="button" id="btn-save-key" class="px-4 py-2 rounded-lg bg-slate-900 text-white font-bold text-xs">${dict.aiKeySave}</button>
+            </div>
+          </details>
+        </section>
+      `;
+    }
+
+    // ==================== DUAL-BRAIN QUERY ENGINE ====================
+    function tryLocalRoomQuery(rawQuery) {
+      const q = rawQuery.toLowerCase().trim();
+      const isHi = state.lang === 'hi';
+
+      const roomMatch = state.tenants.find(tn => q.includes(tn.roomNo.toLowerCase()));
+      const nameMatch = state.tenants.find(tn => {
+        const parts = tn.name.toLowerCase().replace(/[()]/g, ' ').split(/\s+/).filter(w => w.length >= 3);
+        return parts.some(w => q.includes(w));
+      });
+
+      const target = nameMatch || roomMatch;
+      const asksRentOrData = /किराया|रेंट|कितना|बिल|डेटा|डाटा|बताओ|लिस्ट|बकाया|जमा|rent|bill|room|data|list|pending|paid|due|total|status|details/.test(q);
+
+      if (target && (asksRentOrData || q.split(/\s+/).length <= 5)) {
+        const units = getUnits(target);
+        const elec = calcElec(target);
+        const total = calcTotal(target);
+        if (isHi) {
+          return `${target.name} (रूम ${target.roomNo}):\n• रूम किराया: ₹${target.rent}\n• बिजली बिल: ₹${elec}${target.billMode === 'amount' ? ' (कस्टम)' : ` (${units} यूनिट × ₹${target.rate})`}\n• कुल देय राशि: ₹${total}\n• पिछली मेमोरी: रीडिंग ${target.prevReading}, पिछला भेजा यूनिट ${target.lastUnitsSent ?? 0}\n• स्थिति: ${target.status === 'paid' ? 'जमा हो गया' : 'बकाया है'}`;
+        }
+        return `${target.name} (Room ${target.roomNo}):\n• Room Rent: ₹${target.rent}\n• Electricity: ₹${elec}${target.billMode === 'amount' ? ' (Custom)' : ` (${units} units × ₹${target.rate})`}\n• Total Payable: ₹${total}\n• Memory: Reading ${target.prevReading}, Last Sent ${target.lastUnitsSent ?? 0} units\n• Status: ${target.status === 'paid' ? 'Paid' : 'Pending'}`;
+      }
+
+      if (/बकाया|pending|unpaid|किसका|baki|बाकी/.test(q) && /किराया|rent|रूम|room|है|who|list|लिस्ट/.test(q)) {
+        const pend = state.tenants.filter(x => x.status === 'pending');
+        if (pend.length === 0) return isHi ? 'अभी किसी का भी किराया बकाया नहीं है, सबका जमा हो चुका है।' : 'No pending rent! All tenants have paid.';
+        const lines = pend.map((x, i) => `${i + 1}. ${x.name} (${isHi ? 'रूम' : 'Room'} ${x.roomNo}): ₹${calcTotal(x)}`).join('\n');
+        const sum = pend.reduce((s, x) => s + calcTotal(x), 0);
+        return isHi ? `बकाया किरायेदारों की सूची (कुल ₹${sum}):\n${lines}` : `Pending Rent List (Total ₹${sum}):\n${lines}`;
+      }
+
+      if (/सबका|सभी|लिस्ट|डेटा|डाटा|कुल|all|list|data|total|summary|tenants/.test(q) && /किराया|rent|रूम|room|डेटा|डाटा|list|लिस्ट|बताओ|show|data/.test(q)) {
+        const lines = state.tenants.map((x, i) => `${i + 1}. ${x.name} (${isHi ? 'रूम' : 'Room'} ${x.roomNo}) — ${isHi ? 'किराया' : 'Rent'} ₹${x.rent} + ${isHi ? 'बिजली' : 'Elec'} ₹${calcElec(x)} = ₹${calcTotal(x)} [${x.status === 'paid' ? (isHi ? 'जमा' : 'Paid') : (isHi ? 'बकाया' : 'Pending')}]`).join('\n');
+        const grand = state.tenants.reduce((s, x) => s + calcTotal(x), 0);
+        return isHi ? `सभी ${state.tenants.length} किरायेदारों की डेटा लिस्ट (कुल योग ₹${grand}):\n${lines}` : `Full Data List (${state.tenants.length} tenants, Grand Total ₹${grand}):\n${lines}`;
+      }
+
+      const mathMatch = q.replace(/[x×]/g, '*').match(/^[\d\s+\-*/().]+$/);
+      if (mathMatch && /\d/.test(q) && /[+\-*/]/.test(q)) {
+        try {
+          const val = Function('"use strict";return (' + mathMatch[0] + ')')();
+          if (typeof val === 'number' && isFinite(val)) return `${q} = ${val}`;
+        } catch (e) {}
+      }
+
+      return null;
+    }
+
+    async function askExternalAI(query) {
+      const dict = t();
+      if (state.geminiKey && state.geminiKey.trim().length > 10) {
+        try {
+          const ctxSummary = state.tenants.map(x => `${x.name} (Room ${x.roomNo}): Rent ₹${x.rent}, Elec ₹${calcElec(x)}, Total ₹${calcTotal(x)}, Status ${x.status}`).join('; ');
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiKey.trim())}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `You are RJ Voice Assistant inside the RJ Room Rent app. Answer clearly and concisely in ${state.lang === 'hi' ? 'Hindi' : 'English'}. App data: [${ctxSummary}]. User question: ${query}` }] }]
+            })
+          });
+          const data = await resp.json();
+          const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (ans) return ans.trim();
+        } catch (e) {}
+      }
+
+      const isDevanagari = /[\u0900-\u097F]/.test(query);
+      const langCode = isDevanagari ? 'hi' : (state.lang === 'hi' ? 'hi' : 'en');
+      const cleanQ = query.replace(/[?।!]/g, '').replace(/^(क्या है|कौन है|कहाँ है|बताओ|what is|who is|where is|tell me about)\s+/i, '').trim() || query;
+
+      try {
+        const searchUrl = `https://${langCode}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanQ)}&utf8=&format=json&origin=*`;
+        const sRes = await fetch(searchUrl);
+        const sJson = await sRes.json();
+        const title = sJson?.query?.search?.[0]?.title;
+        if (title) {
+          const sumUrl = `https://${langCode}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
+          const sumRes = await fetch(sumUrl);
+          const sumJson = await sumRes.json();
+          if (sumJson?.extract) return sumJson.extract;
+        }
+      } catch (e) {}
+
+      return dict.aiNotFoundExt;
+    }
+
+    async function handleAIQuery(queryText) {
+      const q = (queryText || '').trim();
+      if (!q) return;
+      chatHistory.push({ role: 'user', text: q });
+      chatHistory.push({ role: 'bot', text: t().aiThinking });
+      renderMainOnly();
+      scrollChatBottom();
+
+      let answer = tryLocalRoomQuery(q);
+      if (!answer) answer = await askExternalAI(q);
+
+      chatHistory[chatHistory.length - 1] = { role: 'bot', text: answer };
+      renderMainOnly();
+      scrollChatBottom();
+      speakText(answer);
+    }
+
+    function scrollChatBottom() {
+      const feed = document.getElementById('ai-chat-feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    }
+
+    function startVoiceRecognition() {
+      const dict = t();
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showToast(dict.aiNoMic, 'error'); return; }
+      if (isListening && recognition) { recognition.stop(); isListening = false; renderMainOnly(); return; }
+      recognition = new SR();
+      recognition.lang = state.lang === 'hi' ? 'hi-IN' : 'en-IN';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      isListening = true;
+      renderMainOnly();
+
+      recognition.onresult = event => {
+        const transcript = event.results?.[0]?.[0]?.transcript || '';
+        isListening = false;
+        if (transcript) handleAIQuery(transcript);
+        else renderMainOnly();
+      };
+      recognition.onerror = () => { isListening = false; renderMainOnly(); };
+      recognition.onend = () => { isListening = false; renderMainOnly(); };
+      recognition.start();
+    }
+
+    // ==================== ADD / EDIT CUSTOM MODAL ====================
+    function openTenantModal(editId = null) {
+      const dict = t();
+      const tn = editId ? state.tenants.find(x => x.id === editId) : null;
+      const overlay = document.getElementById('modal-overlay');
+      const box = document.getElementById('modal-box');
+
+      box.innerHTML = `
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-slate-900">${tn ? dict.modalEditTitle : dict.modalAddTitle}</h3>
+            <button type="button" id="modal-close" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <form id="tenant-modal-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">${dict.nameLabel}</label>
+              <input id="f-name" type="text" value="${tn ? escapeHtml(tn.name) : ''}" placeholder="${dict.namePlaceholder}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" required />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">${dict.roomNo}</label>
+                <input id="f-room" type="text" value="${tn ? escapeHtml(tn.roomNo) : ''}" placeholder="${dict.roomNoPlaceholder}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" required />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">${dict.phoneLabel}</label>
+                <input id="f-phone" type="tel" value="${tn ? escapeHtml(tn.phone) : ''}" placeholder="${dict.phonePlaceholder}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" required />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">${dict.rentLabel}</label>
+                <input id="f-rent" type="number" min="1" value="${tn ? tn.rent : ''}" placeholder="${dict.rentPlaceholder}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" required />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">${dict.prevReadLabel}</label>
+                <input id="f-prev" type="number" min="0" value="${tn ? tn.prevReading : 0}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">${dict.rateLabel}</label>
+                <input id="f-rate" type="number" min="1" value="${tn ? tn.rate : 8}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="modal-cancel" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">${dict.cancelBtn}</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">${dict.saveBtn}</button>
+            </div>
+          </form>
+        </div>
+      `;
+      overlay.classList.remove('hidden');
+      lucide.createIcons();
+
+      const close = () => overlay.classList.add('hidden');
+      document.getElementById('modal-close').addEventListener('click', close);
+      document.getElementById('modal-cancel').addEventListener('click', close);
+
+      document.getElementById('tenant-modal-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('f-name').value.trim();
+        const roomNo = document.getElementById('f-room').value.trim();
+        const phone = document.getElementById('f-phone').value.trim();
+        const rent = Number(document.getElementById('f-rent').value);
+        const prevReading = Number(document.getElementById('f-prev').value) || 0;
+        const rate = Number(document.getElementById('f-rate').value) || 8;
+        if (!name || !roomNo || !rent) return showToast(dict.toastFillReq, 'error');
+
+        if (tn) {
+          tn.name = name; tn.roomNo = roomNo; tn.phone = phone; tn.rent = rent; tn.prevReading = prevReading;
+          if (tn.currReading < prevReading) tn.currReading = prevReading;
+          tn.rate = rate;
+        } else {
+          const newId = 't' + Date.now();
+          state.tenants.unshift({
+            id: newId, name, phone, roomNo, rent, rate, billMode: 'reading',
+            prevReading, currReading: prevReading, directUnits: 0, customElecAmount: 0,
+            lastUnitsSent: 0, lastElecAmount: 0, lastBillDate: '',
+            status: 'pending',
+            prevPhoto: makeMeterSvg(String(prevReading).padStart(5, '0'), '#e2e8f0'), newPhoto: ''
+          });
+          state.selectedTenantId = newId;
+        }
+        saveState(); close(); renderAll(); showToast(dict.toastSaved);
+      });
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    function attachListeners() {
+      const dict = t();
+
+      const sInput = document.getElementById('search-input');
+      if (sInput) sInput.addEventListener('input', e => { searchQuery = e.target.value; renderMainOnly(); });
+
+      const addCustom = document.getElementById('btn-add-custom');
+      if (addCustom) addCustom.addEventListener('click', () => openTenantModal());
+
+      document.querySelectorAll('.btn-go-meter').forEach(b => b.addEventListener('click', () => {
+        state.selectedTenantId = b.dataset.goMeter;
+        state.activeTab = 'meter';
+        saveState(); renderAll();
+      }));
+
+      document.querySelectorAll('.btn-toggle-status').forEach(b => b.addEventListener('click', () => {
+        const tn = state.tenants.find(x => x.id === b.dataset.toggleStatus);
+        if (tn) { tn.status = tn.status === 'paid' ? 'pending' : 'paid'; saveState(); renderAll(); }
+      }));
+
+      document.querySelectorAll('.btn-edit-tn').forEach(b => b.addEventListener('click', () => openTenantModal(b.dataset.editTn)));
+
+      document.querySelectorAll('.btn-del-tn').forEach(b => b.addEventListener('click', () => {
+        state.tenants = state.tenants.filter(x => x.id !== b.dataset.delTn);
+        saveState(); renderAll(); showToast(dict.toastDeleted);
+      }));
+
+      // Meter Tab
+      const mSel = document.getElementById('meter-tenant-select');
+      if (mSel) mSel.addEventListener('change', e => { state.selectedTenantId = e.target.value; saveState(); renderMainOnly(); });
+
+      document.querySelectorAll('.btn-bill-mode').forEach(b => b.addEventListener('click', () => {
+        const tn = state.tenants.find(x => x.id === state.selectedTenantId);
+        if (tn) { tn.billMode = b.dataset.billMode; saveState(); renderMainOnly(); }
+      }));
+
+      const handlePhotoInput = (inputEl) => {
+        if (!inputEl) return;
+        inputEl.addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          const tn = state.tenants.find(x => x.id === state.selectedTenantId);
+          if (!file || !tn) return;
+          handleImageFile(file, dataUrl => { tn.newPhoto = dataUrl; saveState(); renderMainOnly(); });
+        });
+      };
+      handlePhotoInput(document.getElementById('input-camera'));
+      handlePhotoInput(document.getElementById('input-gallery'));
+
+      const mForm = document.getElementById('meter-calc-form');
+      if (mForm) {
+        const tn = state.tenants.find(x => x.id === state.selectedTenantId);
+        const mode = tn ? (tn.billMode || 'reading') : 'reading';
+        const updateLive = () => {
+          if (!tn) return;
+          let units = 0, elec = 0;
+          if (mode === 'reading') {
+            const prev = Number(document.getElementById('m-prev').value) || 0;
+            const curr = Number(document.getElementById('m-curr').value) || 0;
+            const rate = Number(document.getElementById('m-rate').value) || 8;
+            units = Math.max(0, curr - prev);
+            elec = units * rate;
+          } else if (mode === 'units') {
+            units = Math.max(0, Number(document.getElementById('m-direct-units').value) || 0);
+            const rate = Number(document.getElementById('m-rate').value) || 8;
+            elec = units * rate;
+          } else {
+            elec = Math.max(0, Number(document.getElementById('m-custom-amount').value) || 0);
+          }
+          document.getElementById('m-out-units').textContent = mode === 'amount' ? '-' : units;
+          document.getElementById('m-out-elec').textContent = formatINR(elec);
+          document.getElementById('m-out-total').textContent = formatINR((Number(tn.rent) || 0) + elec);
+        };
+        ['m-prev', 'm-curr', 'm-rate', 'm-direct-units', 'm-custom-amount'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('input', updateLive);
+        });
+
+        mForm.addEventListener('submit', e => {
+          e.preventDefault();
+          if (!tn) return;
+          const today = new Date().toISOString().slice(0, 10);
+          if (mode === 'reading') {
+            const prev = Number(document.getElementById('m-prev').value) || 0;
+            const curr = Number(document.getElementById('m-curr').value) || 0;
+            const rate = Number(document.getElementById('m-rate').value) || 8;
+            if (curr < prev) return showToast(dict.toastErrReading, 'error');
+            const units = curr - prev;
+            tn.prevReading = curr; // Save new reading as previous for next month!
+            tn.currReading = curr;
+            tn.rate = rate;
+            tn.lastUnitsSent = units;
+            tn.lastElecAmount = units * rate;
+            if (tn.newPhoto) { tn.prevPhoto = tn.newPhoto; tn.newPhoto = ''; }
+          } else if (mode === 'units') {
+            const u = Math.max(0, Number(document.getElementById('m-direct-units').value) || 0);
+            const rate = Number(document.getElementById('m-rate').value) || 8;
+            tn.directUnits = u;
+            tn.rate = rate;
+            tn.lastUnitsSent = u;
+            tn.lastElecAmount = u * rate;
+          } else {
+            const amt = Math.max(0, Number(document.getElementById('m-custom-amount').value) || 0);
+            tn.customElecAmount = amt;
+            tn.lastUnitsSent = 0;
+            tn.lastElecAmount = amt;
+          }
+          tn.lastBillDate = today;
+          tn.status = 'pending';
+          saveState(); renderMainOnly(); showToast(dict.toastMemoryUpdated);
+        });
+      }
+
+      // WhatsApp Tab
+      const gInput = document.getElementById('wa-group-name');
+      if (gInput) gInput.addEventListener('input', e => {
+        state.groupName = e.target.value;
+        saveState();
+        document.getElementById('wa-group-preview').value = buildGroupMessage();
+      });
+
+      const copyBtn = document.getElementById('btn-copy-group-msg');
+      if (copyBtn) copyBtn.addEventListener('click', () => copyText(buildGroupMessage()));
+
+      const resetBtn = document.getElementById('btn-reset-demo');
+      if (resetBtn) resetBtn.addEventListener('click', () => {
+        const lang = state.lang;
+        state = getDefaultState(); state.lang = lang;
+        saveState(); renderAll(); showToast(dict.toastSaved);
+      });
+
+      // AI / Voice Tab
+      const voiceBtn = document.getElementById('btn-toggle-voice-out');
+      if (voiceBtn) voiceBtn.addEventListener('click', () => { state.voiceOut = !state.voiceOut; saveState(); renderMainOnly(); });
+
+      document.querySelectorAll('.ai-quick-chip').forEach(ch => ch.addEventListener('click', () => handleAIQuery(ch.dataset.aiQuick)));
+
+      const aiForm = document.getElementById('ai-ask-form');
+      if (aiForm) aiForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('ai-input');
+        const val = inp.value.trim();
+        if (val) { inp.value = ''; handleAIQuery(val); }
+      });
+
+      const micBtn = document.getElementById('btn-ai-mic');
+      if (micBtn) micBtn.addEventListener('click', startVoiceRecognition);
+
+      const saveKeyBtn = document.getElementById('btn-save-key');
+      if (saveKeyBtn) saveKeyBtn.addEventListener('click', () => {
+        state.geminiKey = document.getElementById('ai-key-input').value.trim();
+        saveState(); showToast(dict.toastSaved);
+      });
+    }
+
+    function renderMainOnly() {
+      const main = document.getElementById('main-content');
+      if (state.activeTab === 'tenants') main.innerHTML = renderTenantsTab();
+      else if (state.activeTab === 'meter') main.innerHTML = renderMeterTab();
+      else if (state.activeTab === 'whatsapp') main.innerHTML = renderWhatsAppTab();
+      else if (state.activeTab === 'ai') main.innerHTML = renderAITab();
+      lucide.createIcons();
+      attachListeners();
+    }
+
+    function renderAll() { renderShell(); renderMainOnly(); lucide.createIcons(); }
+
+    document.getElementById('btn-lang-hi').addEventListener('click', () => { state.lang = 'hi'; saveState(); renderAll(); });
+    document.getElementById('btn-lang-en').addEventListener('click', () => { state.lang = 'en'; saveState(); renderAll(); });
+    document.getElementById('btn-top-add').addEventListener('click', () => openTenantModal());
+    document.getElementById('fab-voice').addEventListener('click', () => { state.activeTab = 'ai'; saveState(); renderAll(); startVoiceRecognition(); });
+    document.getElementById('modal-overlay').addEventListener('click', e => { if (e.target.id === 'modal-overlay') e.target.classList.add('hidden'); });
+
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
